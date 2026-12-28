@@ -1,4 +1,5 @@
 const User = require("../models/user.model");
+const jwt = require("jsonwebtoken");
 
 // ---------------------------------------------------------------------------
 // REGISTRATION: validate the request, prevent duplicate emails, and create an account.
@@ -86,10 +87,22 @@ const login = async (req, res, next) => {
     });
   }
 
-  // Return the public details for the verified user.
+  // Sign a one-day token for the verified user; fail explicitly if no secret is configured.
+  const jwtSecret = process.env.JWT_SECRET;
+
+  if (!jwtSecret) {
+    return next(new Error("JWT_SECRET must be configured to issue authentication tokens."));
+  }
+
+  const token = jwt.sign({ sub: user.id }, jwtSecret, { expiresIn: "1d" });
+
+  // Return the token and public details for the verified user.
   return res.status(201).json({
     status: "success",
     message: "You are now logged in.",
+    token,
+    tokenType: "Bearer",
+    expiresIn: "1d",
     user: {
       id: user.id,
       name: user.name,
