@@ -96,6 +96,15 @@ const login = async (req, res, next) => {
 
   const token = jwt.sign({ sub: user.id }, jwtSecret, { expiresIn: "1d" });
 
+  // Store the token in an HTTP-only cookie that expires with the JWT.
+  res.cookie("token", token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    maxAge: 24 * 60 * 60 * 1000,
+    path: "/",
+  });
+
   // Return the token and public details for the verified user.
   return res.status(201).json({
     status: "success",
